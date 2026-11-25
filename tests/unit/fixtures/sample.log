@@ -1,0 +1,9 @@
+2026-11-24 INFO Application started
+2026-11-24 INFO Loaded configuration
+2026-11-24 WARN Disk space is low
+2026-11-24 ERROR Failed to open input file
+2026-11-24 INFO Retrying operation
+2026-11-24 WARN Retry took longer than expected
+2026-11-24 ERROR Operation failed
+This is not a valid log entry
+2026-11-24 DEBUG Unsupported log level
