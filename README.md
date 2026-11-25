@@ -97,9 +97,25 @@ Verify the tools:
 
 ```sh
 cc --version
+c++ --version
 cmake --version
+ctest --version
 make --version
+dpkg-query -W -f='GoogleTest package: ${Version}\n' libgtest-dev
 ```
+
+## Installed toolchain versions
+
+| Tool | Version | Package/source |
+|---|---|---|
+| GCC C compiler | 15.2.0 | `cc (Ubuntu 15.2.0-16ubuntu1) 15.2.0` |
+| GCC C++ compiler | 15.2.0 | `c++ (Ubuntu 15.2.0-16ubuntu1) 15.2.0` |
+| CMake | 4.2.3 | Ubuntu package |
+| CTest | 4.2.3 | Bundled with CMake |
+| GNU Make | 4.4.1 | Ubuntu package |
+| GoogleTest | 1.17.0 | `libgtest-dev` package version `1.17.0-1build1` |
+
+CMake uses C11 for C sources and C++17 for the GoogleTest executable.
 
 ## Configure and build
 
