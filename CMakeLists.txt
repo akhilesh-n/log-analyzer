@@ -99,12 +99,6 @@ add_custom_target(verify-all
     DEPENDS run-tests
 )
 
-add_custom_target(clean-all
-    COMMAND "${CMAKE_COMMAND}" -E chdir "${CMAKE_CURRENT_SOURCE_DIR}"
-        "${CMAKE_COMMAND}" -E remove_directory "${CMAKE_CURRENT_BINARY_DIR}"
-    USES_TERMINAL
-)
-
 file(COPY "${CMAKE_CURRENT_SOURCE_DIR}/tests/unit/fixtures"
      DESTINATION "${CMAKE_CURRENT_BINARY_DIR}/tests/unit")
 file(COPY "${CMAKE_CURRENT_SOURCE_DIR}/tests/functional/fixtures"

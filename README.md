@@ -218,44 +218,28 @@ Run the functional executable directly:
 Generate CTest JUnit XML with CMake/CTest 3.21 or newer:
 
 ```sh
-ctest --test-dir build --output-on-failure --output-junit build/test-results.xml
+ctest --test-dir build --output-on-failure \
+  --output-junit build/test-reports/ctest-results.xml
 ```
 
 ## Clean build
 
-Remove generated files and rebuild from scratch:
+Standard CMake clean removes compiled outputs but keeps `build/`, CMake configuration, reports, logs, and copied fixtures:
 
 ```sh
+cmake --build build --target clean
+```
+
+For a complete clean rebuild, remove `build/` externally and reconfigure:
+
+```sh
+cd /home/akstu/DevOpsProject/log-analyzer
 rm -rf build
-cmake -S . -B build -DCMAKE_BUILD_TYPE=Debug
-cmake --build build --parallel
-ctest --test-dir build --output-on-failure
-```
-
-For a build-directory clean that does not remove CMake configuration:
-
-```sh
-cmake --build build --target clean
-```
-
-Standard CMake clean removes compiled outputs but keeps the `build/` directory and CMake configuration:
-
-```sh
-cmake --build build --target clean
-```
-
-For complete directory removal, use:
-
-```sh
-cmake --build build --target clean-all
-```
-
-After `clean-all`, configure and build again:
-
-```sh
 cmake -S . -B build -DCMAKE_BUILD_TYPE=Debug
 cmake --build build --target verify-all --parallel
 ```
+
+Do not use a CMake target to remove the build directory itself; the build process and shell can retain a deleted working directory.
 
 ## GoogleTest integration
 
@@ -266,7 +250,7 @@ CMake registers each GoogleTest test using:
 ```cmake
 include(GoogleTest)
 gtest_discover_tests(test_log_analyzer_unit
-    WORKING_DIRECTORY ${CMAKE_CURRENT_SOURCE_DIR}
+    WORKING_DIRECTORY "${CMAKE_CURRENT_BINARY_DIR}"
     PROPERTIES LABELS unit
 )
 ```
