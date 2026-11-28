@@ -1,0 +1,70 @@
+name: Functional Tests
+
+on:
+  pull_request:
+    branches:
+      - main
+    types:
+      - opened
+      - synchronize
+      - reopened
+      - ready_for_review
+  push:
+    branches:
+      - main
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: c-functional-tests-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  functional-tests:
+    name: Functional Tests
+    runs-on: [self-hosted, linux, x64, wsl]
+    timeout-minutes: 15
+
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+
+      - name: Configure
+        shell: bash
+        run: |
+          set -o pipefail
+          mkdir -p build/ci-logs build/test-reports
+          cmake -S . -B build -DCMAKE_BUILD_TYPE=Debug \
+            2>&1 | tee build/ci-logs/configure.log
+
+      - name: Build functional-test targets
+        shell: bash
+        run: |
+          set -o pipefail
+          cmake --build build \
+            --target log-analyzer test_log_analyzer_functional --parallel \
+            2>&1 | tee build/ci-logs/functional-build.log
+
+      - name: Run functional tests
+        shell: bash
+        run: |
+          set -o pipefail
+          ctest --test-dir build -L functional --no-tests=error \
+            --output-on-failure \
+            --output-junit build/test-reports/functional-results.xml \
+            2>&1 | tee build/ci-logs/functional-tests.log
+
+      - name: Upload functional-test results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: functional-tests-${{ github.sha }}
+          path: |
+            build/ci-logs/configure.log
+            build/ci-logs/functional-build.log
+            build/ci-logs/functional-tests.log
+            build/test-reports/functional-results.xml
+          if-no-files-found: warn
+          retention-days: 14
