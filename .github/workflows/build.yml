@@ -18,11 +18,11 @@ permissions:
   contents: read
 
 concurrency:
-  group: c-build-${{ github.event.pull_request.number || github.ref }}
+  group: c-ci-${{ github.event.pull_request.number || github.ref }}
   cancel-in-progress: true
 
 jobs:
-  build-and-test:
+  build:
     name: Build
     runs-on: [self-hosted, linux, x64, wsl]
     timeout-minutes: 15
@@ -43,17 +43,106 @@ jobs:
         shell: bash
         run: |
           set -o pipefail
-          cmake --build build --target log-analyzer --parallel \
+          cmake --build build \
+            --target log-analyzer test_log_analyzer_unit test_log_analyzer_functional \
+            --parallel \
             2>&1 | tee build/ci-logs/build.log
 
-      - name: Upload build output and logs
+      - name: Package build outputs
+        run: |
+          tar -czf build/ci-build-output.tar.gz -C build \
+            log-analyzer \
+            test_log_analyzer_unit \
+            test_log_analyzer_functional \
+            tests/unit/fixtures \
+            tests/functional/fixtures
+
+      - name: Upload build outputs and logs
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: log-analyzer-${{ github.sha }}
+          name: log-analyzer-build-${{ github.sha }}
           path: |
-            build/log-analyzer
+            build/ci-build-output.tar.gz
             build/ci-logs/configure.log
             build/ci-logs/build.log
+          if-no-files-found: warn
+          retention-days: 14
+
+  unit-tests:
+    name: Unit Tests
+    needs: build
+    runs-on: [self-hosted, linux, x64, wsl]
+    timeout-minutes: 15
+
+    steps:
+      - name: Download build outputs
+        uses: actions/download-artifact@v4
+        with:
+          name: log-analyzer-build-${{ github.sha }}
+          path: build-artifacts
+
+      - name: Extract build outputs
+        run: |
+          mkdir -p build
+          tar -xzf build-artifacts/ci-build-output.tar.gz -C build
+          chmod +x build/test_log_analyzer_unit
+
+      - name: Run unit tests
+        shell: bash
+        working-directory: build
+        run: |
+          set -o pipefail
+          mkdir -p test-reports ci-logs
+          ./test_log_analyzer_unit \
+            --gtest_output=xml:test-reports/unit-results.xml \
+            2>&1 | tee ci-logs/unit-tests.log
+
+      - name: Upload unit-test results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: unit-tests-${{ github.sha }}
+          path: |
+            build/ci-logs/unit-tests.log
+            build/test-reports/unit-results.xml
+          if-no-files-found: warn
+          retention-days: 14
+
+  functional-tests:
+    name: Functional Tests
+    needs: unit-tests
+    runs-on: [self-hosted, linux, x64, wsl]
+    timeout-minutes: 15
+
+    steps:
+      - name: Download build outputs
+        uses: actions/download-artifact@v4
+        with:
+          name: log-analyzer-build-${{ github.sha }}
+          path: build-artifacts
+
+      - name: Extract build outputs
+        run: |
+          mkdir -p build
+          tar -xzf build-artifacts/ci-build-output.tar.gz -C build
+          chmod +x build/log-analyzer build/test_log_analyzer_functional
+
+      - name: Run functional tests
+        shell: bash
+        working-directory: build
+        run: |
+          set -o pipefail
+          mkdir -p ci-logs
+          ./test_log_analyzer_functional \
+            ./log-analyzer tests/functional/fixtures/sample.log \
+            2>&1 | tee ci-logs/functional-tests.log
+
+      - name: Upload functional-test results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: functional-tests-${{ github.sha }}
+          path: build/ci-logs/functional-tests.log
           if-no-files-found: warn
           retention-days: 14

@@ -240,15 +240,11 @@ ctest --test-dir build --output-on-failure \
 
 ## GitHub Actions CI
 
-Three workflows run independently for pull requests targeting `main`, new commits pushed to those pull requests, and pushes to `main`:
+The workflow at `.github/workflows/build.yml` runs for pull requests targeting `main`, new commits pushed to those pull requests, and pushes to `main`. It has three dependent jobs: **Build** compiles the application and both test executables, **Unit Tests** downloads and runs the compiled unit-test executable, and **Functional Tests** downloads and runs the same build outputs after unit tests pass. Each job reports a separate check; a failed job prevents dependent jobs from running.
 
-- `.github/workflows/build.yml` configures CMake and builds the `log-analyzer` executable.
-- `.github/workflows/unit-tests.yml` builds and runs the CTest `unit` label.
-- `.github/workflows/functional-tests.yml` builds the CLI and functional-test executable, then runs the CTest `functional` label.
+All jobs target the self-hosted Linux x64 runner with the custom `wsl` label. Install the compiler, CMake, and GoogleTest dependencies on that runner before starting it; the workflow does not use `sudo` or install packages.
 
-All three target the self-hosted Linux x64 runner with the custom `wsl` label. Install the compiler, CMake, and GoogleTest dependencies on that runner before starting it; the workflows do not use `sudo` or install packages.
-
-Each workflow uploads its output, logs, or JUnit-compatible test report as a GitHub Actions artifact named with the commit SHA. Artifacts are retained for 14 days and can be downloaded from the workflow run's **Summary** page. Configure the repository ruleset to require **Build**, **Unit Tests**, and **Functional Tests**; GitHub auto-merge waits for required checks and the configured approval.
+The Build job packages the executable, test executables, and fixtures as one artifact. Downstream jobs download that artifact from the same workflow run; they do not compile a different revision. Each job uploads its logs or test report as a GitHub Actions artifact named with the commit SHA. Artifacts are retained for 14 days and can be downloaded from the workflow run's **Summary** page. The `main` ruleset requires **Build**, **Unit Tests**, **Functional Tests**, and one approval; GitHub auto-merge waits for all of them.
 
 The repository is public and all pull-request code currently runs on the personal WSL runner. Only accept PRs from trusted sources until the runner policy is changed; untrusted PR code can access the runner's local environment.
 
