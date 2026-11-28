@@ -24,20 +24,12 @@ concurrency:
 jobs:
   build-and-test:
     name: Build
-    runs-on: ubuntu-latest
+    runs-on: [self-hosted, linux, x64, wsl]
     timeout-minutes: 15
 
     steps:
       - name: Check out source
         uses: actions/checkout@v4
-
-      - name: Install build and test dependencies
-        run: |
-          sudo apt-get update
-          sudo apt-get install --no-install-recommends --yes \
-            build-essential \
-            cmake \
-            libgtest-dev
 
       - name: Configure
         shell: bash
