@@ -240,7 +240,7 @@ ctest --test-dir build --output-on-failure \
 
 ## GitHub Actions CI
 
-The workflow at `.github/workflows/build.yml` configures the CMake project and builds the `log-analyzer` executable for pull requests targeting `main`, every new commit pushed to those pull requests, and pushes to `main`. It installs the compiler, CMake, and GoogleTest dependencies on a GitHub-hosted Ubuntu runner. Test execution is intentionally left for the later unit-test and functional-test workflows.
+The workflow at `.github/workflows/build.yml` configures the CMake project and builds the `log-analyzer` executable for pull requests targeting `main`, every new commit pushed to those pull requests, and pushes to `main`. It targets a self-hosted Linux x64 runner with the custom `wsl` label. Install the compiler, CMake, and GoogleTest dependencies on that runner before starting it; the workflow does not use `sudo` or install packages. Test execution is intentionally left for the later unit-test and functional-test workflows.
 
 Each run uploads the executable and CMake configure/build logs as a GitHub Actions artifact named with the commit SHA. Artifacts are retained for 14 days and can be downloaded from the workflow run's **Summary** page. The workflow reports a required check only after you configure GitHub branch protection/rulesets to require **Build**; enable auto-merge separately if desired.
 
