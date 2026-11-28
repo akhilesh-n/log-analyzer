@@ -240,9 +240,13 @@ ctest --test-dir build --output-on-failure \
 
 ## GitHub Actions CI
 
-The workflow at `.github/workflows/build.yml` configures the CMake project and builds the `log-analyzer` executable for pull requests targeting `main`, every new commit pushed to those pull requests, and pushes to `main`. It targets a self-hosted Linux x64 runner with the custom `wsl` label. Install the compiler, CMake, and GoogleTest dependencies on that runner before starting it; the workflow does not use `sudo` or install packages. Test execution is intentionally left for the later unit-test and functional-test workflows.
+The workflow at `.github/workflows/build.yml` runs for pull requests targeting `main`, new commits pushed to those pull requests, and pushes to `main`. It has three dependent jobs: **Build** compiles the application and both test executables, **Unit Tests** downloads and runs the compiled unit-test executable, and **Functional Tests** downloads and runs the same build outputs after unit tests pass. Each job reports a separate check; a failed job prevents dependent jobs from running.
 
-Each run uploads the executable and CMake configure/build logs as a GitHub Actions artifact named with the commit SHA. Artifacts are retained for 14 days and can be downloaded from the workflow run's **Summary** page. The workflow reports a required check only after you configure GitHub branch protection/rulesets to require **Build**; enable auto-merge separately if desired.
+All jobs target the self-hosted Linux x64 runner with the custom `wsl` label. Install the compiler, CMake, and GoogleTest dependencies on that runner before starting it; the workflow does not use `sudo` or install packages.
+
+The Build job packages the executable, test executables, and fixtures as one artifact. Downstream jobs download that artifact from the same workflow run; they do not compile a different revision. Each job uploads its logs or test report as a GitHub Actions artifact named with the commit SHA. Artifacts are retained for 14 days and can be downloaded from the workflow run's **Summary** page. The `main` ruleset requires **Build**, **Unit Tests**, **Functional Tests**, and one approval; GitHub auto-merge waits for all of them.
+
+The repository is public and all pull-request code currently runs on the personal WSL runner. Only accept PRs from trusted sources until the runner policy is changed; untrusted PR code can access the runner's local environment.
 
 ## Clean build
 
