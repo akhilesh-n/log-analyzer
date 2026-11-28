@@ -238,6 +238,12 @@ ctest --test-dir build --output-on-failure \
   --output-junit build/test-reports/ctest-results.xml
 ```
 
+## GitHub Actions CI
+
+The workflow at `.github/workflows/build.yml` configures the CMake project and builds the `log-analyzer` executable for pull requests targeting `main`, every new commit pushed to those pull requests, and pushes to `main`. It installs the compiler, CMake, and GoogleTest dependencies on a GitHub-hosted Ubuntu runner. Test execution is intentionally left for the later unit-test and functional-test workflows.
+
+Each run uploads the executable and CMake configure/build logs as a GitHub Actions artifact named with the commit SHA. Artifacts are retained for 14 days and can be downloaded from the workflow run's **Summary** page. The workflow reports a required check only after you configure GitHub branch protection/rulesets to require **Build**; enable auto-merge separately if desired.
+
 ## Clean build
 
 Standard CMake clean removes compiled outputs but keeps `build/`, CMake configuration, reports, logs, and copied fixtures:
