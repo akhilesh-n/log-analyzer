@@ -5,7 +5,7 @@
 int main(int argc, char **argv) {
     if (argc != 2) {
         fprintf(stderr, "Usage: %s <log-file>\n", argv[0]);
-        return 64
+        return 64;
     }
 
     LogCounts counts;
